@@ -271,7 +271,7 @@ SmmSmiEntryDump (
         MAX_STRING_SIZE,
         "GDT,0x%016lx,0x%016lx,0x%04x\n",
         AuditCommData->Gdtr[Index].Base,
-        (UINT64)AuditCommData->Gdtr[Index].Limit,
+        (UINT64)AuditCommData->Gdtr[Index].Limit + 1,
         AuditCommHeader->RequestIndex * BUFFER_COUNT_CORES + Index
         );
       AppendToMemoryInfoDatabase (&TempString[0]);
@@ -722,8 +722,8 @@ SmmPdeEntriesDump (
         MAX_STRING_SIZE,
         "PDE,0x%lx,0x%lx\n",
         AuditCommData->Pde[Index],
-        512ull
-        );                   // 512 is the size of a Page Directory
+        (UINT64)EFI_PAGE_SIZE
+        );                   // 512 entries of 8 bytes each is the size of a Page Directory
       AppendToMemoryInfoDatabase (&TempString[0]);
     }
 
@@ -870,7 +870,7 @@ SmmMemoryProtectionsDxeToSmmCommunicate (
     MAX_STRING_SIZE,
     "IDT,0x%016lx,0x%016lx\n",
     AuditCommData->Idtr.Base,
-    (UINT64)AuditCommData->Idtr.Limit
+    (UINT64)AuditCommData->Idtr.Limit + 1
     );
   AppendToMemoryInfoDatabase (&TempString[0]);
 
@@ -1048,6 +1048,25 @@ CreateAndWriteFileSFS (
 
   DEBUG ((DEBUG_ERROR, "%a: Creating file: %s \n", __func__, FileName));
 
+  // Check to see if there are anything in the filesystem
+  //
+  Status = Fs_Handle->Open (
+                        Fs_Handle,
+                        &FileHandle,
+                        FileName,
+                        EFI_FILE_MODE_READ,
+                        0
+                        );
+
+  if (!EFI_ERROR (Status)) {
+    DEBUG ((DEBUG_ERROR, "%a: File %s already exists! Please try deleting them before running this operation.\n", __func__, FileName));
+    Status = EFI_ALREADY_STARTED;
+    goto CleanUp;
+  } else if (Status != EFI_NOT_FOUND) {
+    DEBUG ((DEBUG_ERROR, "%a: Failed to check if file %s exists: %r !\n", __func__, FileName, Status));
+    goto CleanUp;
+  }
+
   // Create the file with RW permissions.
   //
   Status = Fs_Handle->Open (
@@ -1076,7 +1095,7 @@ CreateAndWriteFileSFS (
     goto CleanUp;
   }
 
-  FileHandle->Flush (Fs_Handle);
+  FileHandle->Flush (FileHandle);
 
 CleanUp:
 
@@ -1336,7 +1355,7 @@ LoadedImageTableDump (
 
     // Prepare for the file guid
     EFI_DEVICE_PATH_PROTOCOL  *DevicePath = LoadedImageProtocolInstance->FilePath;
-    while (!IsDevicePathEnd (DevicePath)) {
+    while ((DevicePath != NULL) && !IsDevicePathEnd (DevicePath)) {
       if ((MEDIA_DEVICE_PATH == DevicePathType (DevicePath)) &&
           (MEDIA_PIWG_FW_FILE_DP == DevicePathSubType (DevicePath)))
       {
@@ -1537,6 +1556,8 @@ MmPagingAuditAppEntryPoint (
   IN     EFI_SYSTEM_TABLE  *SystemTable
   )
 {
+  EFI_STATUS  Status;
+
   DumpProcessorSpecificHandlers ();
   MemoryMapDumpHandler ();
   LoadedImageTableDump ();
@@ -1547,7 +1568,11 @@ MmPagingAuditAppEntryPoint (
     return EFI_ABORTED;
   }
 
-  SmmMemoryProtectionsDxeToSmmCommunicate ();
+  Status = SmmMemoryProtectionsDxeToSmmCommunicate ();
+  if (EFI_ERROR (Status)) {
+    DEBUG ((DEBUG_ERROR, "%a: SmmMemoryProtectionsDxeToSmmCommunicate failed: %r\n", __func__, Status));
+    return Status;
+  }
 
   DEBUG ((DEBUG_INFO, "%a the app's done!\n", __func__));
 
