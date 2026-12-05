@@ -272,6 +272,11 @@ class MemoryRange(object):
 
         return False
 
+    def contains(self, compare):
+        if (self.PhysicalStart <= compare.PhysicalStart) and (self.PhysicalEnd >= compare.PhysicalEnd):
+            return True
+        return False
+
     def split(self, end_of_current):
         ''' split the memory range object into two and copy
         all attributes to the new object.
