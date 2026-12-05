@@ -140,8 +140,8 @@ VerifyAndHashImage (
   UINTN                         NewBufferSize;
   PE_COFF_LOADER_IMAGE_CONTEXT  ImageContext;
 
-  Buffer       = NULL;
-  NewBuffer    = NULL;
+  Buffer    = NULL;
+  NewBuffer = NULL;
 
   // First need to make sure if this image is inside the MMRAM region
   if (!IsBufferInsideMmram (ImageBase, ImageSize)) {
