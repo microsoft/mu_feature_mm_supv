@@ -12,6 +12,7 @@ import datetime
 import os
 import sys
 import argparse
+import uuid
 from typing import Type
 
 #Add script dir to path for import
@@ -151,6 +152,20 @@ class ParsingTool(object):
                         elif pte.ImageName.startswith("UnblockedRegion"):
                             pte.ImageName = pte.ImageName + ' for ' + mr.ImageName
                         else:
+                            # One exception we can grant is if the IDT lives with suvp
+                            if str(pte.OwnerGuid).lower() == "4e4c89dc-a452-4b6b-b183-f16a2a223733" and mr.ImageName == "IDT":
+                                # Seeing supv first, need to make sure the IDT is actually within the supervisor range
+                                supv_img = self.LookUpMemoryRangeRecordByGuid(pte.OwnerGuid, rec_type="SmmLoadedImage")
+                                if supv_img.contains(mr):
+                                    pte.ImageName = "IDT in MmSupervisorCore"
+                                    continue
+                            elif pte.ImageName == "IDT" and str(mr.OwnerGuid).lower() == "4e4c89dc-a452-4b6b-b183-f16a2a223733" and mr.RecordType == "SmmLoadedImage":
+                                # Seeing IDT first, then this overlap must be restricted to full containment within the supervisor range
+                                idt_reg = self.LookUpMemoryRangeRecordByName("IDT")
+                                if mr.contains(idt_reg):
+                                    # Only allow this if the supv range contains the PTE
+                                    pte.ImageName = "IDT in MmSupervisorCore"
+                                    continue
                             self.ErrorMsg.append("Multiple memory contents found for one region.  Base: 0x%X.  Memory Contents: %s and %s" % (pte.PhysicalStart, pte.ImageName, mr.ImageName ))
                             logging.error("Multiple memory contents found for one region " +pte.pteDebugStr() + " " +  mr.LoadedImageEntryToString())
 
@@ -167,6 +182,9 @@ class ParsingTool(object):
 
             if pte.ImageName is not None and pte.ImageName.startswith ("UnblockedRegion"):
                 pte.ImageName = pte.ImageName + ' by ' + self.LookUpLoadedImages (pte)
+
+            if pte.ImageName is not None and len(pte.ImageName) == 0:
+                pte.ImageName = "File GUID " + pte.OwnerGuid
 
             for MatEntry in self.MemoryAttributesTable:
                 if pte.overlap(MatEntry):
@@ -192,6 +210,18 @@ class ParsingTool(object):
                 return image.ImageName
         # Fall back to OwnerGuid if no loaded image corelated
         return pte.OwnerGuid
+
+    def LookUpMemoryRangeRecordByGuid(self, guid, rec_type=None):
+        for mr in self.MemoryRangeInfo:
+            if guid == mr.OwnerGuid and (rec_type is None or rec_type == mr.RecordType):
+                return mr
+        raise Exception("Memory range record not found for Guid: " + guid)
+
+    def LookUpMemoryRangeRecordByName(self, name):
+        for mr in self.MemoryRangeInfo:
+            if name == mr.ImageName:
+                return mr
+        raise Exception("Memory range record not found for Name: " + name)
 
     def AddErrorMsg(self, msg):
         self.ErrorMsg.append(msg)
