@@ -26,6 +26,7 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
 
 #include <Register/Msr.h>
 #include <Register/Cpuid.h>
+#include <Register/X86/CpuPageTable.h>
 
 #include <Guid/DebugImageInfoTable.h>
 #include <Guid/MemoryAttributesTable.h>
@@ -721,9 +722,9 @@ SmmPdeEntriesDump (
         &TempString[0],
         MAX_STRING_SIZE,
         "PDE,0x%lx,0x%lx\n",
-        AuditCommData->Pde[Index],
+        AuditCommData->Pde[Index] & IA32_PE_BASE_ADDRESS_MASK_40,
         (UINT64)EFI_PAGE_SIZE
-        );                   // 512 entries of 8 bytes each is the size of a Page Directory
+        );
       AppendToMemoryInfoDatabase (&TempString[0]);
     }
 
