@@ -135,15 +135,13 @@ VerifyAndHashImage (
   )
 {
   EFI_STATUS                    Status;
-  VOID                          *InternalCopy;
   VOID                          *Buffer;
   VOID                          *NewBuffer;
   UINTN                         NewBufferSize;
   PE_COFF_LOADER_IMAGE_CONTEXT  ImageContext;
 
-  InternalCopy = NULL;
-  Buffer       = NULL;
-  NewBuffer    = NULL;
+  Buffer    = NULL;
+  NewBuffer = NULL;
 
   // First need to make sure if this image is inside the MMRAM region
   if (!IsBufferInsideMmram (ImageBase, ImageSize)) {
@@ -155,11 +153,6 @@ VerifyAndHashImage (
     Status = EFI_SECURITY_VIOLATION;
     goto Exit;
   }
-
-  // Then need to copy the image over to MSEG
-  InternalCopy = AllocatePages (
-                   EFI_SIZE_TO_PAGES (ImageSize + EFI_PAGE_SIZE - 1)
-                   );
 
   Status = PeCoffInspectImageMemory (ImageBase, ImageSize, PageTableBase);
   if (EFI_ERROR (Status)) {
@@ -224,16 +217,12 @@ VerifyAndHashImage (
   }
 
 Exit:
-  if (InternalCopy != NULL) {
-    FreePages (InternalCopy, EFI_SIZE_TO_PAGES (ImageSize + EFI_PAGE_SIZE - 1));
+  if (NewBuffer != NULL) {
+    FreePages (NewBuffer, EFI_SIZE_TO_PAGES (ImageSize));
   }
 
   if (Buffer != NULL) {
     FreePages (Buffer, EFI_SIZE_TO_PAGES (ImageSize));
-  }
-
-  if (NewBuffer != NULL) {
-    FreePages (NewBuffer, EFI_SIZE_TO_PAGES (NewBufferSize));
   }
 
   return Status;
