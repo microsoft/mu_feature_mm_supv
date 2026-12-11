@@ -10,7 +10,7 @@
 #
 ##
 # release/202608
-#Track : 00000002 | UefiCpuPkg/PiSmmCpuDxeSmm/X64/SmiEntry.nasm | ef09d7389e46aae8438d4cf62bff88f4 | 2026-10-02T23-22-13 | cfb93724a06ff86ff5ba971413368a7809ee42a5
+#Track : 00000002 | UefiCpuPkg/PiSmmCpuDxeSmm/X64/SmiEntry.nasm | c046e393dc76b5c4ababa3186421992d | 2026-12-11T11-50-54 | da431be87ba16d383a2384f17716270ca6642c0d
 # release/202511
 #Track : 00000002 | UefiCpuPkg/PiSmmCpuDxeSmm/X64/SmiEntry.nasm | ef09d7389e46aae8438d4cf62bff88f4 | 2026-10-02T23-25-16 | 5bf68b66296329fe0b8050dc217ef2a6af17476f
 
