@@ -12,7 +12,6 @@ import datetime
 import os
 import sys
 import argparse
-import uuid
 from typing import Type
 
 #Add script dir to path for import
